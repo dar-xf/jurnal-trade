@@ -13,6 +13,8 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
@@ -98,7 +100,29 @@ code {
 .leading-tight { line-height: 1.25; }
 .leading-relaxed { line-height: 1.6; }
 
-/* App container */
+/* Prevent grid/flex children and native controls from causing mobile horizontal overflow */
+.app-shell,
+.main-content,
+.view-section,
+.kpi-grid > *,
+.overview-main-grid > *,
+.breakdown-grid > *,
+.calc-grid > *,
+.settings-grid > *,
+.form-grid-2 > *,
+.form-grid-3 > *,
+.form-grid-4 > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
 .app-shell {
   max-width: var(--container-max);
   margin: 0 auto;
@@ -107,7 +131,7 @@ code {
 
 @media (max-width: 639px) {
   .app-shell {
-    padding: 0 0.75rem calc(var(--bottom-nav-height) + 2rem);
+    padding: 0 0.75rem calc(var(--bottom-nav-height) + 2.5rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

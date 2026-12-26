@@ -312,12 +312,12 @@
       <section id="view-calculator" class="view-section hidden">
         <div class="calc-grid">
           <div class="card card-pad card-pad-lg flex flex-col gap-4">
-            <div class="flex items-center justify-between gap-2">
-              <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
                 <h2 class="card-title">Kalkulator Risiko &amp; Ukuran Posisi</h2>
                 <p class="text-xs text-muted" style="margin:0.15rem 0 0">Hitung lot/unit aman sebelum membuka posisi</p>
               </div>
-              <button id="calc-sync-equity" type="button" class="btn btn-secondary btn-sm">Pakai Ekuitas</button>
+              <button id="calc-sync-equity" type="button" class="btn btn-secondary btn-sm shrink-0">Pakai Ekuitas</button>
             </div>
 
             <div class="form-grid-2">
@@ -451,7 +451,8 @@
             <button id="btn-reset-all" type="button" class="btn btn-danger">Hapus Semua Data</button>
           </div>
           <p class="text-xs text-muted" style="margin:0">
-            Format CSV: <code class="badge tint-muted">date,time,symbol,market,direction,status,entry,exit,sl,tp,size,fees,pnl,strategy,emotion,followedPlan,notes</code>
+            Format CSV:
+            <code class="code-wrap tint-muted">date,time,symbol,market,direction,status,entry,exit,sl,tp,size,fees,pnl,strategy,emotion,followedPlan,notes</code>
           </p>
         </div>
       </section>
