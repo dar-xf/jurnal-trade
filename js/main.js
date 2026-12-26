@@ -329,7 +329,8 @@ function bindEvents() {
     appState.settings.currency = document.getElementById('set-currency').value;
     appState.settings.initialBalance = Number(document.getElementById('set-initial').value) || 0;
     appState.settings.maxDailyLoss = Number(document.getElementById('set-daily-loss').value) || 0;
-    appState.settings.maxRiskPct = Number(document.getElementById('set-max-risk').value) || 2;
+    const rawMaxRisk = document.getElementById('set-max-risk').value.trim();
+    appState.settings.maxRiskPct = rawMaxRisk === '' ? 0 : Math.max(0, Number(rawMaxRisk) || 0);
     persist();
     renderAll();
     toast('Pengaturan disimpan.');
@@ -401,10 +402,36 @@ function bindEvents() {
     });
   });
 
+  document.getElementById('btn-reset-zero').addEventListener('click', () => {
+    openConfirmModal({
+      title: 'Reset Saldo & Semua Angka ke 0',
+      message: 'Semua catatan trade, screenshot, modal awal, batas rugi harian, batas risiko, dan nilai kalkulator akan dikosongkan ke 0. Nama akun, mata uang, dan daftar strategi tetap disimpan. Lanjutkan?',
+      okLabel: 'Ya, Reset ke 0',
+      danger: true,
+      onConfirm: async () => {
+        await clearAllScreenshots();
+        appState.trades = [];
+        appState.isDemo = false;
+        appState.settings.initialBalance = 0;
+        appState.settings.maxDailyLoss = 0;
+        appState.settings.maxRiskPct = 0;
+        uiState.selectedCalDate = null;
+        uiState.lastCalc = null;
+        ['calc-balance', 'calc-risk-pct', 'calc-entry', 'calc-sl', 'calc-tp'].forEach(id => {
+          document.getElementById(id).value = 0;
+        });
+        persist();
+        renderAll();
+        runCalculator();
+        toast('Saldo & semua angka berhasil direset ke 0.', 'warning');
+      }
+    });
+  });
+
   document.getElementById('btn-reset-all').addEventListener('click', () => {
     openConfirmModal({
       title: 'Hapus Semua Data',
-      message: 'Yakin hapus SEMUA trade dan reset pengaturan ke awal? Tindakan ini tidak bisa dibatalkan.',
+      message: 'Yakin hapus SEMUA trade dan reset pengaturan ke awal (default)? Tindakan ini tidak bisa dibatalkan.',
       okLabel: 'Ya, Reset Semua',
       danger: true,
       onConfirm: async () => {
@@ -412,9 +439,13 @@ function bindEvents() {
         appState.settings = getDefaultSettings();
         appState.trades = [];
         appState.isDemo = false;
+        uiState.selectedCalDate = null;
+        uiState.lastCalc = null;
+        document.getElementById('calc-balance').value = Math.round(appState.settings.initialBalance);
         persist();
         renderAll();
-        toast('Semua data direset.', 'warning');
+        runCalculator();
+        toast('Semua data direset ke pengaturan awal.', 'warning');
       }
     });
   });
