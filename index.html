@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="JurnalTrade — Aplikasi web jurnaling trading ringan untuk mencatat transaksi, memantau kurva ekuitas, kalender P&L, disiplin, dan kalkulator risiko." />
+  <meta name="theme-color" content="#0b1120" />
+  <title>JurnalTrade — Aplikasi Jurnaling Trading</title>
+
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="manifest" href="./manifest.json" />
+
+  <!-- Apply saved theme before paint to prevent flicker -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('jurnaltrade_theme');
+        var theme = (saved === 'light' || saved === 'dark')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/views.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="flex items-center gap-2-5 min-w-0">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 17l5-5 4 4 6-7 3 3"/>
+              <path d="M3 21h18"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="brand-title truncate">JurnalTrade</h1>
+            <p id="header-account-label" class="text-xs text-muted truncate" style="margin:0">Akun Utama</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="equity-block">
+            <span class="text-xs text-muted">Ekuitas Saat Ini</span>
+            <span id="header-equity" class="text-sm font-semibold tabular">$0.00</span>
+          </div>
+
+          <div id="daily-loss-badge" class="pill daily-loss-badge hidden"></div>
+
+          <button id="btn-toggle-theme" type="button" class="btn btn-secondary btn-icon" aria-label="Ganti tema" title="Ganti tema">
+            <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg id="theme-icon-moon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+
+          <button id="btn-open-add" type="button" class="btn btn-primary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Catat Trade</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="header-nav no-scrollbar" role="tablist" aria-label="Menu Utama">
+        <button type="button" class="tab-btn active" data-tab-target="overview" role="tab" aria-selected="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          Ringkasan
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="journal" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Jurnal Trade
+          <span id="nav-trade-count" class="count-badge tint-muted tabular">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="calendar" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Kalender P&amp;L
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="calculator" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M12 10h2M16 10h0M8 14h2M12 14h2M16 14h0M8 18h2M12 18h4"/></svg>
+          Kalkulator Risiko
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="settings" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Pengaturan
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <main class="main-content">
+
+      <!-- Demo Data Banner -->
+      <div id="demo-banner" class="demo-banner hidden">
+        <div class="flex items-center gap-2 text-muted flex-wrap">
+          <span class="badge tint-primary">Data Contoh</span>
+          <span>Kamu sedang melihat data simulasi. Tambah trade pertamamu atau bersihkan data kapan saja.</span>
+        </div>
+        <button id="btn-clear-demo" type="button" class="text-xs font-semibold text-link">Mulai dari Kosong</button>
+      </div>
+
+      <!-- TAB: OVERVIEW -->
+      <section id="view-overview" class="view-section">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="card-title">Ringkasan Performa</h2>
+            <p class="text-xs text-muted" style="margin:0.15rem 0 0">Hanya menghitung posisi yang sudah ditutup (Closed)</p>
+          </div>
+          <div class="period-bar no-scrollbar" id="overview-period-bar">
+            <button type="button" data-period="all" class="period-btn tint-primary">Semua</button>
+            <button type="button" data-period="30d" class="period-btn">30 Hari</button>
+            <button type="button" data-period="month" class="period-btn">Bulan Ini</button>
+            <button type="button" data-period="7d" class="period-btn">7 Hari</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="overview-main-grid">
+          <div class="card card-pad flex flex-col">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="card-title">Kurva Ekuitas</h3>
+                <p class="text-xs text-muted" style="margin:0.15rem 0 0">Perkembangan saldo dari modal awal</p>
+              </div>
+              <div id="equity-hover-readout" class="text-xs text-muted tabular text-right" style="min-height:18px"></div>
+            </div>
+            <div class="chart-box">
+              <canvas id="equity-canvas" class="chart-canvas"></canvas>
+              <div id="equity-empty" class="chart-empty hidden">
+                <p class="text-sm text-muted">Belum ada trade yang ditutup pada periode ini.</p>
+                <button type="button" class="btn btn-secondary btn-sm mt-2" data-action="open-add">+ Catat Trade Pertama</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-pad flex flex-col gap-3">
+            <h3 class="card-title">Insight &amp; Disiplin</h3>
+            <div id="insights-list" class="flex flex-col gap-2-5 flex-1"></div>
+          </div>
+        </div>
+
+        <div class="breakdown-grid">
+          <div class="card card-pad">
+            <h3 class="card-title mb-3">Performa per Strategi</h3>
+            <div id="breakdown-strategy" class="flex flex-col gap-2-5"></div>
+          </div>
+          <div class="card card-pad">
+            <h3 class="card-title mb-3">Psikologi &amp; Emosi</h3>
+            <div id="breakdown-emotion" class="flex flex-col gap-2-5"></div>
+          </div>
+          <div class="card card-pad">
+            <h3 class="card-title mb-3">Performa per Hari</h3>
+            <div id="breakdown-day" class="flex flex-col gap-2-5"></div>
+          </div>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+          <div class="card-header">
+            <h3 class="card-title">Trade Terbaru</h3>
+            <button type="button" class="text-xs font-medium text-link" data-action="switch-tab" data-tab="journal">Lihat Semua →</button>
+          </div>
+          <div id="recent-trades-list" class="divide-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: JOURNAL -->
+      <section id="view-journal" class="view-section hidden">
+        <div class="card card-pad flex flex-col gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="input-with-icon flex-1" style="min-width:180px">
+              <svg class="input-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+              <input id="filter-search" type="text" class="input" placeholder="Cari simbol, strategi, catatan..." />
+            </div>
+            <button id="btn-toggle-filters" type="button" class="btn btn-secondary only-mobile">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+              Filter
+            </button>
+            <button id="btn-export-csv-top" type="button" class="btn btn-secondary inline-tablet">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+          </div>
+
+          <div id="filters-panel" class="filters-panel">
+            <select id="filter-market" class="input" aria-label="Filter pasar">
+              <option value="">Semua Pasar</option>
+              <option value="Forex">Forex</option>
+              <option value="Kripto">Kripto</option>
+              <option value="Saham">Saham</option>
+              <option value="Komoditas">Komoditas</option>
+              <option value="Futures">Futures</option>
+            </select>
+            <select id="filter-direction" class="input" aria-label="Filter arah">
+              <option value="">Semua Arah</option>
+              <option value="Long">Long / Buy</option>
+              <option value="Short">Short / Sell</option>
+            </select>
+            <select id="filter-result" class="input" aria-label="Filter hasil">
+              <option value="">Semua Hasil</option>
+              <option value="win">Win (Profit)</option>
+              <option value="loss">Loss (Rugi)</option>
+              <option value="be">Breakeven</option>
+              <option value="open">Masih Open</option>
+            </select>
+            <select id="filter-strategy" class="input" aria-label="Filter strategi">
+              <option value="">Semua Strategi</option>
+            </select>
+            <select id="filter-sort" class="input" aria-label="Urutkan">
+              <option value="date-desc">Terbaru</option>
+              <option value="date-asc">Terlama</option>
+              <option value="pnl-desc">P&amp;L Tertinggi</option>
+              <option value="pnl-asc">P&amp;L Terendah</option>
+              <option value="rr-desc">R:R Tertinggi</option>
+            </select>
+          </div>
+
+          <div class="filter-summary">
+            <span id="journal-count-label">0 trade ditampilkan</span>
+            <div class="flex items-center gap-3">
+              <span id="journal-sum-pnl" class="tabular font-semibold"></span>
+              <button id="btn-reset-filters" type="button" class="text-xs font-medium text-link hidden">Reset Filter</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="card only-desktop" style="overflow:hidden">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Simbol</th>
+                  <th>Arah</th>
+                  <th class="text-right">Entry → Exit</th>
+                  <th class="text-right">Size</th>
+                  <th>Strategi / Emosi</th>
+                  <th class="text-right">R:R</th>
+                  <th class="text-right">P&amp;L Bersih</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="journal-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div id="journal-cards-list" class="hide-desktop flex flex-col gap-2-5"></div>
+
+        <!-- Empty state -->
+        <div id="journal-empty" class="card empty-state hidden">
+          <p class="text-sm font-semibold" style="margin:0">Tidak ada trade yang cocok</p>
+          <p class="text-xs text-muted mt-1">Ubah filter pencarian atau catat trade baru ke jurnalmu.</p>
+          <button type="button" class="btn btn-primary mt-3" data-action="open-add">+ Catat Trade</button>
+        </div>
+      </section>
+
+      <!-- TAB: CALENDAR -->
+      <section id="view-calendar" class="view-section hidden">
+        <div class="card card-pad flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <button id="cal-prev" type="button" class="btn btn-secondary btn-icon" aria-label="Bulan sebelumnya">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <h2 id="cal-month-label" class="text-base font-semibold text-center" style="min-width:140px; margin:0">Desember 2026</h2>
+              <button id="cal-next" type="button" class="btn btn-secondary btn-icon" aria-label="Bulan berikutnya">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <button id="cal-today" type="button" class="btn btn-secondary btn-sm">Bulan Ini</button>
+            </div>
+            <div id="cal-month-summary" class="flex flex-wrap items-center gap-3"></div>
+          </div>
+
+          <div class="cal-day-labels">
+            <div>Sen</div><div>Sel</div><div>Rab</div><div>Kam</div><div>Jum</div><div>Sab</div><div>Min</div>
+          </div>
+
+          <div id="cal-grid" class="cal-grid"></div>
+        </div>
+
+        <div id="cal-day-panel" class="card hidden" style="overflow:hidden">
+          <div class="card-header flex-wrap">
+            <div>
+              <h3 id="cal-day-title" class="card-title"></h3>
+              <p id="cal-day-subtitle" class="text-xs text-muted tabular" style="margin:0.15rem 0 0"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="cal-day-add" type="button" class="btn btn-primary btn-sm">+ Tambah di Tanggal Ini</button>
+              <button id="cal-day-close" type="button" class="btn btn-secondary btn-sm">Tutup</button>
+            </div>
+          </div>
+          <div id="cal-day-trades" class="divide-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB: RISK CALCULATOR -->
+      <section id="view-calculator" class="view-section hidden">
+        <div class="calc-grid">
+          <div class="card card-pad card-pad-lg flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="card-title">Kalkulator Risiko &amp; Ukuran Posisi</h2>
+                <p class="text-xs text-muted" style="margin:0.15rem 0 0">Hitung lot/unit aman sebelum membuka posisi</p>
+              </div>
+              <button id="calc-sync-equity" type="button" class="btn btn-secondary btn-sm">Pakai Ekuitas</button>
+            </div>
+
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="calc-balance">Modal Akun (<span id="calc-curr-label">USD</span>)</label>
+                <input id="calc-balance" type="number" step="any" inputmode="decimal" class="input tabular" />
+              </div>
+              <div>
+                <label class="field-label" for="calc-risk-pct">Risiko per Trade (%)</label>
+                <input id="calc-risk-pct" type="number" step="0.1" min="0.01" max="100" inputmode="decimal" value="1" class="input tabular" />
+              </div>
+              <div>
+                <label class="field-label" for="calc-market">Tipe Pasar</label>
+                <select id="calc-market" class="input">
+                  <option value="Kripto">Kripto (1 unit = 1 koin)</option>
+                  <option value="Saham">Saham IDX (1 lot = 100 lbr)</option>
+                  <option value="SahamUS">Saham US (1 unit = 1 lembar)</option>
+                  <option value="Forex">Forex (1 lot = 100.000)</option>
+                  <option value="Komoditas">Gold / XAUUSD (1 lot = 100 oz)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="calc-symbol">Simbol / Pair</label>
+                <input id="calc-symbol" type="text" class="input uppercase" placeholder="Mis. BTCUSDT / XAUUSD" value="BTCUSDT" />
+              </div>
+              <div>
+                <label class="field-label" for="calc-entry">Harga Entry</label>
+                <input id="calc-entry" type="number" step="any" inputmode="decimal" class="input tabular" value="95000" />
+              </div>
+              <div>
+                <label class="field-label" for="calc-sl">Harga Stop Loss (SL)</label>
+                <input id="calc-sl" type="number" step="any" inputmode="decimal" class="input tabular" value="93500" />
+              </div>
+              <div class="sm-col-span-2">
+                <label class="field-label" for="calc-tp">Harga Take Profit (TP) — opsional</label>
+                <input id="calc-tp" type="number" step="any" inputmode="decimal" class="input tabular" value="98500" />
+              </div>
+            </div>
+
+            <div id="calc-preset-risk" class="flex flex-wrap items-center gap-1-5">
+              <span class="text-xs text-muted">Cepat:</span>
+              <button type="button" data-risk="0.5" class="btn btn-secondary btn-sm">0.5%</button>
+              <button type="button" data-risk="1" class="btn btn-secondary btn-sm">1%</button>
+              <button type="button" data-risk="1.5" class="btn btn-secondary btn-sm">1.5%</button>
+              <button type="button" data-risk="2" class="btn btn-secondary btn-sm">2%</button>
+              <button type="button" data-risk="3" class="btn btn-secondary btn-sm">3%</button>
+            </div>
+          </div>
+
+          <div class="card card-pad card-pad-lg flex flex-col justify-between gap-4">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center justify-between">
+                <h3 class="card-title">Hasil Perhitungan</h3>
+                <span id="calc-dir-badge" class="badge tint-success">▲ Long</span>
+              </div>
+              <div id="calc-results"></div>
+            </div>
+            <button id="calc-to-trade" type="button" class="btn btn-primary w-full" style="padding:0.65rem 1rem">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Catat Rencana ke Jurnal
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="view-settings" class="view-section hidden">
+        <div class="settings-grid">
+          <div class="card card-pad card-pad-lg flex flex-col gap-4">
+            <div>
+              <h2 class="card-title">Pengaturan Akun</h2>
+              <p class="text-xs text-muted" style="margin:0.15rem 0 0">Data disimpan lokal di browser (localStorage + IndexedDB untuk screenshot)</p>
+            </div>
+            <div class="form-grid-2">
+              <div class="sm-col-span-2">
+                <label class="field-label" for="set-name">Nama Jurnal / Akun</label>
+                <input id="set-name" type="text" class="input" />
+              </div>
+              <div>
+                <label class="field-label" for="set-currency">Mata Uang Tampilan</label>
+                <select id="set-currency" class="input">
+                  <option value="USD">USD ($)</option>
+                  <option value="IDR">IDR (Rp)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="set-initial">Modal Awal</label>
+                <input id="set-initial" type="number" step="any" inputmode="decimal" class="input tabular" />
+              </div>
+              <div>
+                <label class="field-label" for="set-daily-loss">Batas Rugi Harian (Max Daily Loss)</label>
+                <input id="set-daily-loss" type="number" step="any" inputmode="decimal" class="input tabular" placeholder="Mis. 200 atau 0" />
+              </div>
+              <div>
+                <label class="field-label" for="set-max-risk">Batas Risiko per Trade (%)</label>
+                <input id="set-max-risk" type="number" step="0.1" inputmode="decimal" class="input tabular" placeholder="Mis. 2" />
+              </div>
+            </div>
+            <div>
+              <button id="btn-save-settings" type="button" class="btn btn-primary">Simpan Pengaturan</button>
+            </div>
+          </div>
+
+          <div class="card card-pad card-pad-lg flex flex-col gap-4">
+            <div>
+              <h2 class="card-title">Daftar Strategi / Setup</h2>
+              <p class="text-xs text-muted" style="margin:0.15rem 0 0">Kustomisasi tag strategi agar analisis performa akurat</p>
+            </div>
+            <div class="flex gap-2">
+              <input id="new-strategy-input" type="text" class="input flex-1" placeholder="Nama strategi baru (mis. ICT FVG)" />
+              <button id="btn-add-strategy" type="button" class="btn btn-primary shrink-0">Tambah</button>
+            </div>
+            <div id="strategies-list" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <div class="card card-pad card-pad-lg flex flex-col gap-3">
+          <div>
+            <h2 class="card-title">Backup &amp; Kelola Data</h2>
+            <p class="text-xs text-muted" style="margin:0.15rem 0 0">Simpan salinan jurnalmu ke CSV (Excel/Sheets) atau JSON (backup penuh termasuk screenshot)</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-csv" type="button" class="btn btn-secondary">Export CSV</button>
+            <button id="btn-export-json" type="button" class="btn btn-secondary">Backup JSON</button>
+            <button id="btn-copy-export" type="button" class="btn btn-secondary">Lihat &amp; Salin Data</button>
+            <label class="btn btn-secondary" style="cursor:pointer">
+              Import CSV / JSON
+              <input id="input-import-file" type="file" accept=".csv,.json" class="hidden" />
+            </label>
+            <button id="btn-load-sample" type="button" class="btn btn-secondary">Muat Data Contoh</button>
+            <button id="btn-reset-all" type="button" class="btn btn-danger">Hapus Semua Data</button>
+          </div>
+          <p class="text-xs text-muted" style="margin:0">
+            Format CSV: <code class="badge tint-muted">date,time,symbol,market,direction,status,entry,exit,sl,tp,size,fees,pnl,strategy,emotion,followedPlan,notes</code>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      JurnalTrade · 100% lokal di browsermu, tanpa server &amp; tanpa pelacakan.
+    </footer>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Menu Utama Mobile">
+    <button type="button" class="bottom-nav-btn active" data-tab-target="overview">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+      <span>Ringkasan</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-tab-target="journal">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Jurnal</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-tab-target="calendar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Kalender</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-tab-target="calculator">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h2M12 10h2M16 10h0M8 14h2M12 14h2M16 14h0M8 18h2M12 18h4"/></svg>
+      <span>Risiko</span>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-tab-target="settings">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Setelan</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: ADD / EDIT TRADE -->
+  <div id="trade-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="modal-title" class="card-title">Catat Trade Baru</h2>
+        <button id="modal-close" type="button" class="btn-ghost" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="trade-form" novalidate class="modal-body flex flex-col gap-4">
+        <input type="hidden" id="f-id" />
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label">Arah Posisi</label>
+            <div class="segmented">
+              <button type="button" id="dir-long-btn" class="segmented-btn tint-success" data-dir="Long">▲ Long / Buy</button>
+              <button type="button" id="dir-short-btn" class="segmented-btn" data-dir="Short">▼ Short / Sell</button>
+            </div>
+          </div>
+          <div>
+            <label class="field-label">Status</label>
+            <div class="segmented">
+              <button type="button" id="st-closed-btn" class="segmented-btn tint-primary" data-status="Closed">Ditutup (Closed)</button>
+              <button type="button" id="st-open-btn" class="segmented-btn" data-status="Open">Masih Open</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-4">
+          <div class="col-span-2">
+            <label class="field-label" for="f-symbol">Simbol / Pair *</label>
+            <input id="f-symbol" type="text" required class="input uppercase font-medium" placeholder="Mis. XAUUSD, BTCUSDT, BBCA" list="symbol-suggestions" />
+            <datalist id="symbol-suggestions">
+              <option value="XAUUSD"/><option value="EURUSD"/><option value="GBPUSD"/><option value="USDJPY"/>
+              <option value="BTCUSDT"/><option value="ETHUSDT"/><option value="SOLUSDT"/>
+              <option value="BBCA"/><option value="BBRI"/><option value="BMRI"/><option value="TLKM"/><option value="NVDA"/><option value="AAPL"/>
+            </datalist>
+          </div>
+          <div>
+            <label class="field-label" for="f-market">Pasar</label>
+            <select id="f-market" class="input">
+              <option value="Forex">Forex</option>
+              <option value="Kripto">Kripto</option>
+              <option value="Saham">Saham</option>
+              <option value="Komoditas">Komoditas</option>
+              <option value="Futures">Futures</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="f-date">Tanggal *</label>
+            <input id="f-date" type="date" required class="input tabular" />
+          </div>
+        </div>
+
+        <div class="form-grid-4">
+          <div>
+            <label class="field-label" for="f-entry">Entry *</label>
+            <input id="f-entry" type="number" step="any" inputmode="decimal" required class="input tabular" placeholder="0" />
+          </div>
+          <div>
+            <label class="field-label" for="f-exit">Exit <span id="f-exit-req">*</span></label>
+            <input id="f-exit" type="number" step="any" inputmode="decimal" class="input tabular" placeholder="0" />
+          </div>
+          <div>
+            <label class="field-label" for="f-sl">Stop Loss</label>
+            <input id="f-sl" type="number" step="any" inputmode="decimal" class="input tabular" placeholder="Opsional" />
+          </div>
+          <div>
+            <label class="field-label" for="f-tp">Take Profit</label>
+            <input id="f-tp" type="number" step="any" inputmode="decimal" class="input tabular" placeholder="Opsional" />
+          </div>
+        </div>
+
+        <div class="form-grid-4">
+          <div>
+            <label class="field-label" for="f-size">Size / Lot / Qty</label>
+            <input id="f-size" type="number" step="any" inputmode="decimal" class="input tabular" placeholder="1" value="1" />
+          </div>
+          <div>
+            <label class="field-label" for="f-fees">Komisi / Fee</label>
+            <input id="f-fees" type="number" step="any" inputmode="decimal" class="input tabular" placeholder="0" value="0" />
+          </div>
+          <div class="col-span-2">
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs text-muted" for="f-pnl">P&amp;L Bersih (Net)</label>
+              <label class="text-xs text-muted flex items-center gap-1" style="cursor:pointer">
+                <input id="f-pnl-auto" type="checkbox" checked class="checkbox" />
+                Hitung otomatis
+              </label>
+            </div>
+            <input id="f-pnl" type="number" step="any" inputmode="decimal" class="input tabular font-semibold" placeholder="Mis. 150 atau -75" />
+            <p id="f-pnl-hint" class="text-xs text-muted tabular mt-1" style="margin-bottom:0"></p>
+          </div>
+        </div>
+
+        <div class="form-grid-3">
+          <div>
+            <label class="field-label" for="f-strategy">Strategi / Setup</label>
+            <select id="f-strategy" class="input"></select>
+          </div>
+          <div>
+            <label class="field-label" for="f-emotion">Emosi / Psikologi</label>
+            <select id="f-emotion" class="input">
+              <option value="Tenang">Tenang</option>
+              <option value="Percaya Diri">Percaya Diri</option>
+              <option value="FOMO">FOMO</option>
+              <option value="Takut">Takut</option>
+              <option value="Serakah">Serakah</option>
+              <option value="Balas Dendam">Balas Dendam</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="f-time">Jam Entry</label>
+            <input id="f-time" type="time" class="input tabular" />
+          </div>
+        </div>
+
+        <div class="sub-panel">
+          <p class="text-xs font-semibold mb-2" style="margin-top:0">Checklist Disiplin</p>
+          <div class="form-grid-2 text-xs">
+            <label class="flex items-center gap-2" style="cursor:pointer">
+              <input id="f-chk-plan" type="checkbox" class="checkbox" checked />
+              Sesuai rencana trading (Trading Plan)
+            </label>
+            <label class="flex items-center gap-2" style="cursor:pointer">
+              <input id="f-chk-sl" type="checkbox" class="checkbox" checked />
+              Stop Loss dipasang sejak awal
+            </label>
+            <label class="flex items-center gap-2" style="cursor:pointer">
+              <input id="f-chk-risk" type="checkbox" class="checkbox" checked />
+              Risiko sesuai batas manajemen modal
+            </label>
+            <label class="flex items-center gap-2" style="cursor:pointer">
+              <input id="f-chk-nofomo" type="checkbox" class="checkbox" checked />
+              Tidak entry karena FOMO / emosi
+            </label>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div>
+            <label class="field-label" for="f-notes">Catatan &amp; Evaluasi</label>
+            <textarea id="f-notes" rows="3" class="input" placeholder="Alasan entry, konfirmasi timeframe, kesalahan yang harus diperbaiki, atau pelajaran dari trade ini..."></textarea>
+          </div>
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="f-chart-url">Link Chart / Screenshot (opsional)</label>
+              <input id="f-chart-url" type="text" class="input" placeholder="https://www.tradingview.com/x/..." />
+            </div>
+            <div>
+              <label class="field-label" for="f-image-file">Upload Screenshot Lokal (opsional)</label>
+              <input id="f-image-file" type="file" accept="image/*" class="input" />
+            </div>
+          </div>
+          <div id="f-image-preview-wrap" class="image-preview-wrap hidden">
+            <img id="f-image-preview" alt="Preview screenshot chart" />
+            <button id="f-image-remove" type="button" class="btn btn-danger btn-sm image-remove-btn">Hapus</button>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="margin:0 -1.15rem -1rem">
+          <button type="button" id="modal-cancel" class="btn btn-secondary">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Trade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: TRADE DETAIL -->
+  <div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <div id="detail-header" class="min-w-0"></div>
+        <button id="detail-close" type="button" class="btn-ghost shrink-0" aria-label="Tutup">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="detail-body" class="modal-body"></div>
+      <div id="detail-footer" class="modal-footer space-between"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM -->
+  <div id="confirm-modal" class="modal-backdrop z-high hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="confirm-title" class="card-title">Konfirmasi</h3>
+        <button id="confirm-close" type="button" class="btn-ghost" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body text-xs text-muted leading-relaxed">
+        <p id="confirm-message" style="margin:0"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirm-cancel" type="button" class="btn btn-secondary btn-sm">Batal</button>
+        <button id="confirm-ok" type="button" class="btn btn-danger btn-sm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXPORT COPY FALLBACK -->
+  <div id="export-modal" class="modal-backdrop z-high hidden" role="dialog" aria-modal="true" aria-labelledby="export-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="export-title" class="card-title">Export Data Jurnal</h3>
+        <button id="export-close" type="button" class="btn-ghost" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body flex flex-col gap-3 text-xs">
+        <div class="flex items-center gap-2">
+          <button id="export-tab-csv" type="button" class="btn btn-secondary btn-sm tint-primary">Format CSV</button>
+          <button id="export-tab-json" type="button" class="btn btn-secondary btn-sm">Format JSON</button>
+        </div>
+        <textarea id="export-textarea" readonly rows="10" class="input font-mono text-xs"></textarea>
+        <p class="text-muted" style="margin:0">Jika download otomatis diblokir, klik <strong>Salin Teks</strong> lalu tempel ke file <code>.csv</code> / <code>.json</code> atau Google Sheets.</p>
+      </div>
+      <div class="modal-footer">
+        <button id="export-close-btn" type="button" class="btn btn-secondary btn-sm">Tutup</button>
+        <button id="export-copy-btn" type="button" class="btn btn-primary btn-sm">Salin Teks</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
