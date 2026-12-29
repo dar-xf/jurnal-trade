@@ -4,7 +4,7 @@ import {
 } from './constants.js';
 import {
   SCREENSHOT_BUCKET,
-  SUPABASE_CDN_URL,
+  SUPABASE_CDN_URLS,
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL
 } from './config.js';
@@ -64,15 +64,25 @@ export async function getClient() {
   if (clientPromise) return clientPromise;
 
   clientPromise = (async () => {
-    const mod = await import(SUPABASE_CDN_URL);
-    supabaseClient = mod.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true
+    let lastErr = null;
+    for (const url of SUPABASE_CDN_URLS) {
+      try {
+        const mod = await import(url);
+        if (typeof mod.createClient === 'function') {
+          supabaseClient = mod.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            auth: {
+              persistSession: true,
+              autoRefreshToken: true,
+              detectSessionInUrl: true
+            }
+          });
+          return supabaseClient;
+        }
+      } catch (err) {
+        lastErr = err;
       }
-    });
-    return supabaseClient;
+    }
+    throw lastErr || new Error('Gagal memuat SDK Supabase dari CDN.');
   })().catch(err => {
     clientPromise = null;
     throw err;
