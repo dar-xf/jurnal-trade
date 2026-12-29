@@ -1,3 +1,4 @@
+import { isCloudLoggedIn, pushSettings } from '../cloud.js';
 import { appState, persist } from '../state.js';
 import { esc } from '../utils.js';
 import { populateStrategySelects } from './shared.js';
@@ -30,4 +31,7 @@ export function removeStrategyByIndex(idx) {
   renderSettings();
   populateStrategySelects();
   toast(`Strategi "${removed}" dihapus.`);
+  if (isCloudLoggedIn()) {
+    pushSettings();
+  }
 }

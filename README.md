@@ -9,7 +9,8 @@ Aplikasi web jurnaling trading ringan berbasis **HTML + CSS + JavaScript murni (
 - **Kalender P&L** — Tampilan bulanan dengan warna hari profit/rugi dan panel detail per tanggal.
 - **Kalkulator Risiko** — Hitung ukuran posisi ideal (Kripto, Saham IDX, Saham US, Forex termasuk pasangan JPY, dan Komoditas) plus satu klik kirim ke form jurnal.
 - **Pengaturan & Backup** — Kustomisasi akun, mata uang (USD/IDR), batas rugi harian, daftar strategi, tema **Dark / Light Mode**, serta Import/Export **CSV** dan **JSON**.
-- **Penyimpanan Aman** — Data transaksi disimpan di `localStorage`, sementara screenshot chart disimpan di **IndexedDB** supaya tidak cepat terkena batas kuota 5 MB `localStorage`.
+- **Penyimpanan Aman & Sinkron Cloud (Supabase)** — Data lokal disimpan di `localStorage` + **IndexedDB** (untuk screenshot). Login di tab **Setelan → Sinkronisasi Cloud** agar trade, pengaturan, dan screenshot otomatis tersinkron antara laptop & HP melalui **Supabase** (Postgres + Auth + Storage privat dengan Row Level Security).
+- **Reset ke 0** — Tersedia tombol **Reset ke 0** untuk mengosongkan trade, modal awal, batas risiko, dan nilai kalkulator menjadi `0` tanpa menghapus nama akun & daftar strategi.
 
 ## Struktur Proyek
 

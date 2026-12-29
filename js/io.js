@@ -1,3 +1,4 @@
+import { isCloudLoggedIn, replaceCloudState } from './cloud.js';
 import { EMOTIONS, getDefaultSettings } from './constants.js';
 import { sortTradesChrono } from './math.js';
 import { appState, persist, uiState } from './state.js';
@@ -191,6 +192,9 @@ export function handleImportFile(e, onDone) {
         persist();
         onDone();
         toast(`Berhasil restore ${appState.trades.length} trade dari JSON.`);
+        if (isCloudLoggedIn()) {
+          replaceCloudState({ pushCurrentTrades: true, pushCurrentSettings: true });
+        }
       } else {
         const lines = text.split(/\r?\n/).filter(l => l.trim());
         if (lines.length < 2) throw new Error('CSV kosong');
@@ -242,6 +246,9 @@ export function handleImportFile(e, onDone) {
         persist();
         onDone();
         toast(`Berhasil import ${imported} trade dari CSV.`);
+        if (isCloudLoggedIn()) {
+          replaceCloudState({ pushCurrentTrades: true, pushCurrentSettings: true });
+        }
       }
     } catch (err) {
       toast('Gagal import: ' + err.message, 'error');

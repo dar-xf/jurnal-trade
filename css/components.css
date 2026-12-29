@@ -69,11 +69,20 @@
 
 @media (max-width: 420px) {
   .header-top {
-    gap: 0.5rem;
+    gap: 0.4rem;
+  }
+  .header-top .btn-icon {
+    width: 32px;
+    height: 32px;
+    padding: 0.35rem;
   }
   .header-top .btn-primary {
-    padding: 0.45rem 0.65rem;
+    padding: 0.42rem 0.58rem;
     font-size: 12px;
+    gap: 0.25rem;
+  }
+  .brand-title {
+    font-size: 14.5px;
   }
 }
 
@@ -664,4 +673,44 @@ select.input {
 @keyframes toastIn {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Cloud Sync Status Button & Dot */
+.sync-btn {
+  position: relative;
+}
+
+.sync-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--muted);
+  border: 1.5px solid var(--card);
+}
+
+.sync-dot.synced { background-color: var(--success); }
+.sync-dot.syncing { background-color: var(--primary); animation: syncPulse 1s ease-in-out infinite; }
+.sync-dot.offline { background-color: var(--warning); }
+.sync-dot.error { background-color: var(--error); }
+
+@keyframes syncPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.cloud-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }

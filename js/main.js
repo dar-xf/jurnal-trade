@@ -1,3 +1,16 @@
+import {
+  getSyncStatus,
+  initCloudSession,
+  isCloudLoggedIn,
+  pullFromCloud,
+  pushAllLocalToCloud,
+  pushSettings,
+  replaceCloudState,
+  setSyncStatusListener,
+  signInCloud,
+  signOutCloud,
+  signUpCloud
+} from './cloud.js';
 import { getDefaultSettings } from './constants.js';
 import {
   closeExportModal,
@@ -14,7 +27,7 @@ import { clearAllScreenshots, hydrateMediaCache, loadTheme, saveTheme } from './
 import { runCalculator } from './ui/calculator.js';
 import { renderCalendar, selectCalDay } from './ui/calendar.js';
 import { drawEquityCurve } from './ui/equityChart.js';
-import { renderHeader, updateThemeButton } from './ui/header.js';
+import { renderHeader, renderSyncStatus, updateThemeButton } from './ui/header.js';
 import { renderJournal } from './ui/journal.js';
 import {
   closeConfirmModal,
@@ -78,7 +91,169 @@ function renderAll() {
   if (uiState.activeTab === 'calculator') runCalculator();
 }
 
+function setAuthNote(msg, isError = false) {
+  const el = document.getElementById('cloud-auth-note');
+  if (!el) return;
+  if (!msg) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  el.textContent = msg;
+  el.style.color = isError ? 'var(--error)' : 'var(--muted)';
+  el.classList.remove('hidden');
+}
+
+function setCloudButtonsBusy(busy) {
+  ['btn-cloud-login', 'btn-cloud-signup', 'btn-cloud-sync-now', 'btn-cloud-push-local', 'btn-cloud-logout'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (btn) btn.disabled = busy;
+  });
+}
+
+async function handlePostLoginSync(promptIfEmpty = true) {
+  try {
+    const res = await pullFromCloud();
+    if (res.offline) {
+      toast('Sedang offline — memakai data lokal.', 'warning');
+      return;
+    }
+    if (res.settingsFound || res.tradesCount > 0) {
+      const eq = getCurrentEquity(appState.trades, appState.settings.initialBalance);
+      document.getElementById('calc-balance').value = Math.round(eq);
+      renderAll();
+      toast(`Sinkron selesai (${res.tradesCount} trade dimuat dari cloud).`);
+    } else if (promptIfEmpty && appState.trades.length > 0 && !appState.isDemo) {
+      openConfirmModal({
+        title: 'Upload Data Lokal ke Cloud',
+        message: `Akun cloud masih kosong, sementara perangkat ini punya ${appState.trades.length} trade lokal. Upload sekarang agar bisa diakses dari HP & laptop?`,
+        okLabel: 'Ya, Upload ke Cloud',
+        danger: false,
+        onConfirm: async () => {
+          setCloudButtonsBusy(true);
+          try {
+            const count = await pushAllLocalToCloud();
+            toast(`Berhasil upload ${count} trade & pengaturan ke cloud.`);
+          } catch (err) {
+            toast('Gagal upload ke cloud: ' + err.message, 'error');
+          } finally {
+            setCloudButtonsBusy(false);
+          }
+        }
+      });
+    }
+  } catch (err) {
+    toast('Gagal memuat data cloud: ' + err.message, 'error');
+  }
+}
+
 function bindEvents() {
+  // Header Cloud status button
+  document.getElementById('btn-cloud-status').addEventListener('click', () => {
+    switchTab('settings');
+    document.getElementById('cloud-sync-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Cloud Auth & Sync actions
+  document.getElementById('cloud-auth-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = document.getElementById('cloud-email').value.trim();
+    const password = document.getElementById('cloud-password').value;
+    if (!email || !password) {
+      setAuthNote('Isi email dan password terlebih dahulu.', true);
+      return;
+    }
+    setAuthNote('');
+    setCloudButtonsBusy(true);
+    try {
+      await signInCloud(email, password);
+      document.getElementById('cloud-password').value = '';
+      toast('Berhasil masuk ke akun cloud.');
+      await handlePostLoginSync(true);
+    } catch (err) {
+      setAuthNote('Gagal masuk: ' + err.message, true);
+    } finally {
+      setCloudButtonsBusy(false);
+    }
+  });
+
+  document.getElementById('btn-cloud-signup').addEventListener('click', async () => {
+    const email = document.getElementById('cloud-email').value.trim();
+    const password = document.getElementById('cloud-password').value;
+    if (!email || password.length < 6) {
+      setAuthNote('Masukkan email valid dan password minimal 6 karakter.', true);
+      return;
+    }
+    setAuthNote('');
+    setCloudButtonsBusy(true);
+    try {
+      const res = await signUpCloud(email, password);
+      document.getElementById('cloud-password').value = '';
+      if (res.session) {
+        toast('Akun berhasil dibuat & masuk.');
+        await handlePostLoginSync(true);
+      } else {
+        setAuthNote('Pendaftaran berhasil! Cek inbox email kamu untuk konfirmasi lalu klik Masuk.', false);
+        toast('Cek email untuk verifikasi akun.', 'warning');
+      }
+    } catch (err) {
+      setAuthNote('Gagal daftar: ' + err.message, true);
+    } finally {
+      setCloudButtonsBusy(false);
+    }
+  });
+
+  document.getElementById('btn-cloud-sync-now').addEventListener('click', async () => {
+    setCloudButtonsBusy(true);
+    try {
+      const res = await pullFromCloud();
+      if (res.offline) {
+        toast('Sedang offline.', 'warning');
+      } else {
+        const eq = getCurrentEquity(appState.trades, appState.settings.initialBalance);
+        document.getElementById('calc-balance').value = Math.round(eq);
+        renderAll();
+        toast(`Data terbaru ditarik dari cloud (${res.tradesCount} trade).`);
+      }
+    } catch (err) {
+      toast('Gagal sync: ' + err.message, 'error');
+    } finally {
+      setCloudButtonsBusy(false);
+    }
+  });
+
+  document.getElementById('btn-cloud-push-local').addEventListener('click', () => {
+    openConfirmModal({
+      title: 'Upload Data Lokal ke Cloud',
+      message: `Upload pengaturan dan ${appState.trades.length} trade lokal saat ini ke cloud? Trade dengan ID yang sama akan diperbarui.`,
+      okLabel: 'Ya, Upload',
+      danger: false,
+      onConfirm: async () => {
+        setCloudButtonsBusy(true);
+        try {
+          const count = await pushAllLocalToCloud();
+          toast(`Berhasil upload ${count} trade & pengaturan ke cloud.`);
+        } catch (err) {
+          toast('Gagal upload: ' + err.message, 'error');
+        } finally {
+          setCloudButtonsBusy(false);
+        }
+      }
+    });
+  });
+
+  document.getElementById('btn-cloud-logout').addEventListener('click', async () => {
+    setCloudButtonsBusy(true);
+    try {
+      await signOutCloud();
+      toast('Keluar dari akun cloud. Mode lokal aktif.', 'warning');
+    } catch (err) {
+      toast('Gagal keluar: ' + err.message, 'error');
+    } finally {
+      setCloudButtonsBusy(false);
+    }
+  });
+
   // Theme toggle
   document.getElementById('btn-toggle-theme').addEventListener('click', () => {
     const current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
@@ -334,6 +509,7 @@ function bindEvents() {
     persist();
     renderAll();
     toast('Pengaturan disimpan.');
+    if (isCloudLoggedIn()) pushSettings();
   });
 
   document.getElementById('btn-add-strategy').addEventListener('click', () => {
@@ -354,6 +530,7 @@ function bindEvents() {
     renderSettings();
     populateStrategySelects();
     toast(`Strategi "${val}" ditambahkan.`);
+    if (isCloudLoggedIn()) pushSettings();
   });
   document.getElementById('new-strategy-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') {
@@ -381,6 +558,9 @@ function bindEvents() {
         persist();
         renderAll();
         toast('Data contoh dimuat.');
+        if (isCloudLoggedIn()) {
+          replaceCloudState({ pushCurrentTrades: true, pushCurrentSettings: false });
+        }
       }
     });
   });
@@ -398,6 +578,9 @@ function bindEvents() {
         persist();
         renderAll();
         toast('Jurnal siap diisi trade pertamamu!');
+        if (isCloudLoggedIn()) {
+          replaceCloudState({ pushCurrentTrades: false, pushCurrentSettings: false });
+        }
       }
     });
   });
@@ -424,6 +607,9 @@ function bindEvents() {
         renderAll();
         runCalculator();
         toast('Saldo & semua angka berhasil direset ke 0.', 'warning');
+        if (isCloudLoggedIn()) {
+          replaceCloudState({ pushCurrentTrades: false, pushCurrentSettings: true });
+        }
       }
     });
   });
@@ -446,11 +632,14 @@ function bindEvents() {
         renderAll();
         runCalculator();
         toast('Semua data direset ke pengaturan awal.', 'warning');
+        if (isCloudLoggedIn()) {
+          replaceCloudState({ pushCurrentTrades: false, pushCurrentSettings: true });
+        }
       }
     });
   });
 
-  // Keyboard Escape & Window Resize
+  // Keyboard Escape, Window Resize & Online/Offline
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       closeConfirmModal();
@@ -462,15 +651,31 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     if (uiState.activeTab === 'overview') drawEquityCurve();
   });
+  window.addEventListener('offline', () => {
+    renderSyncStatus({ ...getSyncStatus(), state: 'offline' });
+  });
+  window.addEventListener('online', () => {
+    if (isCloudLoggedIn()) handlePostLoginSync(false);
+    else renderSyncStatus({ ...getSyncStatus(), state: 'local' });
+  });
 }
 
 async function init() {
   const theme = loadTheme();
   document.documentElement.setAttribute('data-theme', theme);
   updateThemeButton(theme);
+  setSyncStatusListener(renderSyncStatus);
+  renderSyncStatus(getSyncStatus());
   bindEvents();
   renderAll();
   await hydrateMediaCache();
+
+  const user = await initCloudSession(nextUser => {
+    if (nextUser) handlePostLoginSync(false);
+  });
+  if (user) {
+    await handlePostLoginSync(false);
+  }
 }
 
 init();

@@ -55,6 +55,13 @@
 
           <div id="daily-loss-badge" class="pill daily-loss-badge hidden"></div>
 
+          <button id="btn-cloud-status" type="button" class="btn btn-secondary btn-icon sync-btn" aria-label="Status sinkronisasi cloud" title="Cloud Sync: Lokal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            </svg>
+            <span id="header-sync-dot" class="sync-dot"></span>
+          </button>
+
           <button id="btn-toggle-theme" type="button" class="btn btn-secondary btn-icon" aria-label="Ganti tema" title="Ganti tema">
             <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="4"/>
@@ -385,6 +392,55 @@
 
       <!-- TAB: SETTINGS -->
       <section id="view-settings" class="view-section hidden">
+        <!-- Cloud Sync Card (Supabase) -->
+        <div class="card card-pad card-pad-lg flex flex-col gap-3" id="cloud-sync-card">
+          <div class="cloud-card-meta">
+            <div>
+              <h2 class="card-title">Sinkronisasi Cloud (Supabase)</h2>
+              <p class="text-xs text-muted" style="margin:0.15rem 0 0">Login dengan akun yang sama di laptop &amp; HP agar semua trade, pengaturan, dan screenshot ikut tersinkron.</p>
+            </div>
+            <span id="cloud-status-badge" class="badge tint-muted">Lokal</span>
+          </div>
+
+          <!-- Logged Out View -->
+          <form id="cloud-auth-form" class="flex flex-col gap-3" novalidate>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="cloud-email">Email</label>
+                <input id="cloud-email" type="email" autocomplete="email" class="input" placeholder="nama@email.com" />
+              </div>
+              <div>
+                <label class="field-label" for="cloud-password">Password</label>
+                <input id="cloud-password" type="password" autocomplete="current-password" class="input" placeholder="Minimal 6 karakter" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-cloud-login" type="submit" class="btn btn-primary">Masuk</button>
+              <button id="btn-cloud-signup" type="button" class="btn btn-secondary">Daftar Akun</button>
+            </div>
+            <p id="cloud-auth-note" class="text-xs text-muted hidden" style="margin:0"></p>
+          </form>
+
+          <!-- Logged In View -->
+          <div id="cloud-account-panel" class="hidden flex flex-col gap-3">
+            <div class="sub-panel flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="text-muted">Akun aktif</div>
+                <div id="cloud-user-email" class="font-semibold truncate mt-0-5"></div>
+              </div>
+              <div class="text-right">
+                <div class="text-muted">Sinkron terakhir</div>
+                <div id="cloud-last-sync" class="tabular font-medium mt-0-5">—</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-cloud-sync-now" type="button" class="btn btn-primary btn-sm">Sync dari Cloud</button>
+              <button id="btn-cloud-push-local" type="button" class="btn btn-secondary btn-sm">Upload Data Lokal ke Cloud</button>
+              <button id="btn-cloud-logout" type="button" class="btn btn-danger btn-sm">Keluar</button>
+            </div>
+          </div>
+        </div>
+
         <div class="settings-grid">
           <div class="card card-pad card-pad-lg flex flex-col gap-4">
             <div>

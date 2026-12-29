@@ -1,3 +1,4 @@
+import { deleteCloudTrade, isCloudLoggedIn, pushTrade } from '../cloud.js';
 import { calcTradeRR, computeAutoPnL, getContractMultiplier, tradeResultType } from '../math.js';
 import { appState, persist, uiState } from '../state.js';
 import { deleteScreenshot, getScreenshot, setScreenshot } from '../storage.js';
@@ -216,6 +217,9 @@ export async function handleTradeSubmit(e, onSaved) {
     await deleteScreenshot(tradeId);
   }
 
+  const existing = id ? appState.trades.find(t => t.id === id) : null;
+  const prevImagePath = existing?.imagePath || '';
+
   const record = {
     id: tradeId,
     symbol,
@@ -241,6 +245,7 @@ export async function handleTradeSubmit(e, onSaved) {
     },
     notes: document.getElementById('f-notes').value.trim(),
     chartUrl,
+    imagePath: hasImage ? prevImagePath : '',
     hasImage
   };
 
@@ -256,6 +261,10 @@ export async function handleTradeSubmit(e, onSaved) {
   persist();
   closeTradeModal();
   onSaved();
+
+  if (isCloudLoggedIn()) {
+    pushTrade(record, hasImage ? uiState.formImageData : null, prevImagePath);
+  }
 }
 
 export function openDetailModal(id) {
@@ -376,12 +385,16 @@ export function deleteTradeWithConfirm(id, onDeleted) {
     okLabel: 'Ya, Hapus',
     danger: true,
     onConfirm: async () => {
+      const removedPath = t.imagePath || '';
       appState.trades = appState.trades.filter(x => x.id !== id);
       await deleteScreenshot(id);
       persist();
       closeDetailModal();
       onDeleted();
       toast(`Trade ${t.symbol} dihapus.`, 'warning');
+      if (isCloudLoggedIn()) {
+        deleteCloudTrade(id, removedPath);
+      }
     }
   });
 }
@@ -389,10 +402,13 @@ export function deleteTradeWithConfirm(id, onDeleted) {
 export function duplicateTrade(id, onDone) {
   const t = appState.trades.find(x => x.id === id);
   if (!t) return;
-  const copy = { ...t, id: uid(), date: todayISO(), hasImage: false };
+  const copy = { ...t, id: uid(), date: todayISO(), imagePath: '', hasImage: false };
   appState.trades.push(copy);
   persist();
   closeDetailModal();
   onDone();
   toast(`Trade ${t.symbol} diduplikat ke hari ini.`);
+  if (isCloudLoggedIn()) {
+    pushTrade(copy, null, '');
+  }
 }

@@ -50,3 +50,50 @@ export function updateThemeButton(theme) {
   btn.setAttribute('aria-label', theme === 'dark' ? 'Ganti ke tema terang' : 'Ganti ke tema gelap');
   btn.setAttribute('title', theme === 'dark' ? 'Mode Terang' : 'Mode Gelap');
 }
+
+export function renderSyncStatus({ state, user, lastSyncedAt, error }) {
+  const dot = document.getElementById('header-sync-dot');
+  const headerBtn = document.getElementById('btn-cloud-status');
+  const badge = document.getElementById('cloud-status-badge');
+  const authForm = document.getElementById('cloud-auth-form');
+  const accountPanel = document.getElementById('cloud-account-panel');
+  const emailEl = document.getElementById('cloud-user-email');
+  const lastSyncEl = document.getElementById('cloud-last-sync');
+
+  const meta = {
+    local: { label: 'Lokal', cls: 'tint-muted', dot: '', title: 'Mode Lokal — klik untuk login & sinkron cloud' },
+    syncing: { label: 'Menyinkronkan…', cls: 'tint-primary', dot: 'syncing', title: 'Sedang menyinkronkan ke cloud…' },
+    synced: { label: 'Tersinkron', cls: 'tint-success', dot: 'synced', title: 'Tersinkron dengan cloud' },
+    offline: { label: 'Offline', cls: 'tint-warning', dot: 'offline', title: 'Sedang offline — data tersimpan lokal' },
+    error: { label: 'Gagal Sync', cls: 'tint-error', dot: 'error', title: error || 'Sinkronisasi gagal' }
+  }[state] || { label: 'Lokal', cls: 'tint-muted', dot: '', title: 'Mode Lokal' };
+
+  if (dot) {
+    dot.className = `sync-dot ${meta.dot}`.trim();
+  }
+  if (headerBtn) {
+    headerBtn.setAttribute('title', meta.title);
+    headerBtn.setAttribute('aria-label', meta.title);
+  }
+  if (badge) {
+    badge.className = `badge ${meta.cls}`;
+    badge.textContent = meta.label;
+    badge.title = error || '';
+  }
+
+  const loggedIn = !!user;
+  if (authForm) authForm.classList.toggle('hidden', loggedIn);
+  if (accountPanel) accountPanel.classList.toggle('hidden', !loggedIn);
+  if (emailEl && user) emailEl.textContent = user.email || user.id;
+  if (lastSyncEl) {
+    if (lastSyncedAt instanceof Date) {
+      lastSyncEl.textContent = lastSyncedAt.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    } else {
+      lastSyncEl.textContent = '—';
+    }
+  }
+}
